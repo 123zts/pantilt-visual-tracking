@@ -1,48 +1,150 @@
-﻿<mujoco model="pantilt_tracker">
+<mujoco model="pantilt_tracker_v3">
   <compiler angle="radian" autolimits="true"/>
   <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81"/>
 
   <visual>
-    <global offwidth="640" offheight="480"/>
-    <headlight diffuse="0.7 0.7 0.7" ambient="0.35 0.35 0.35" specular="0 0 0"/>
+    <global offwidth="1280" offheight="960" fovy="45"/>
+    <headlight diffuse="0.5 0.5 0.55" ambient="0.32 0.32 0.36" specular="0.15 0.15 0.15"/>
+    <quality shadowsize="4096" offsamples="8"/>
+    <map shadowclip="0.04" znear="0.008" zfar="30"/>
   </visual>
 
   <asset>
-    <texture type="skybox" builtin="gradient" rgb1="0.35 0.45 0.6" rgb2="0.05 0.06 0.09" width="256" height="1536"/>
-    <texture type="2d" name="grid" builtin="checker" width="300" height="300"
-             rgb1="0.28 0.30 0.34" rgb2="0.18 0.20 0.24" mark="edge" markrgb="0.5 0.5 0.5"/>
-    <material name="grid" texture="grid" texrepeat="8 8" texuniform="true" reflectance="0.0"/>
-    <material name="servo" rgba="0.16 0.17 0.20 1"/>
-    <material name="arm_mat" rgba="0.30 0.55 0.85 1"/>
-    <material name="ball" rgba="0.95 0.15 0.12 1"/>
+    <texture type="skybox" builtin="gradient" rgb1="0.44 0.54 0.68" rgb2="0.06 0.07 0.10" width="512" height="3072"/>
+    <texture type="2d" name="grid" builtin="checker" width="512" height="512"
+             rgb1="0.31 0.33 0.37" rgb2="0.21 0.23 0.27" mark="edge" markrgb="0.44 0.46 0.50"/>
+    <material name="grid" texture="grid" texrepeat="10 10" texuniform="true" specular="0.1" shininess="0.2"/>
+    <material name="servo_blue" rgba="0.13 0.34 0.64 1" specular="0.55" shininess="0.6"/>
+    <material name="servo_dark" rgba="0.07 0.08 0.10 1" specular="0.35" shininess="0.4"/>
+    <material name="acrylic"    rgba="0.90 0.91 0.94 1" specular="0.25" shininess="0.3"/>
+    <material name="cam_body"   rgba="0.09 0.09 0.11 1" specular="0.65" shininess="0.8"/>
+    <material name="cam_lens"   rgba="0.04 0.05 0.08 1" specular="1.0"  shininess="0.95"/>
+    <material name="glass"      rgba="0.22 0.36 0.58 1" specular="1.0"  shininess="1.0"/>
+    <material name="metal"      rgba="0.70 0.72 0.76 1" specular="0.9"  shininess="0.9"/>
+    <material name="horn"       rgba="0.96 0.96 0.98 1" specular="0.5"  shininess="0.6"/>
+    <material name="cable"      rgba="0.11 0.11 0.13 1" specular="0.2"  shininess="0.1"/>
+    <material name="ball"       rgba="0.93 0.16 0.12 1" specular="0.7"  shininess="0.8"/>
+    <material name="led"        rgba="0.2 1.0 0.45 1"/>
   </asset>
 
+  <default>
+    <default class="deco">
+      <geom contype="0" conaffinity="0" density="1100" material="metal"/>
+    </default>
+    <default class="case">
+      <geom contype="0" conaffinity="0" density="1150" material="servo_blue"/>
+    </default>
+    <default class="plate">
+      <geom contype="0" conaffinity="0" density="1190" material="acrylic"/>
+    </default>
+  </default>
+
   <worldbody>
-    <light name="key" pos="0.8 -0.9 1.6" dir="-0.4 0.45 -1" diffuse="0.9 0.9 0.9"/>
-    <light name="fill" pos="-1.0 1.0 1.2" dir="0.5 -0.5 -1" diffuse="0.4 0.4 0.45"/>
+    <light name="key"  pos="0.42 -0.55 0.95" dir="-0.3 0.45 -1" diffuse="0.9 0.88 0.84" specular="0.35 0.35 0.35" castshadow="true"/>
+    <light name="fill" pos="-0.7 0.5 0.7"  dir="0.55 -0.45 -1" diffuse="0.35 0.38 0.45"/>
+    <light name="rim"  pos="0.15 0.85 0.55" dir="-0.1 -0.85 -0.35" diffuse="0.28 0.30 0.36"/>
     <geom name="floor" type="plane" size="3 3 0.05" material="grid"/>
 
-    <!-- ?????? -->
-    <body name="stand" pos="0 0 0.10">
-      <geom type="cylinder" size="0.035 0.10" material="servo" contype="0" conaffinity="0"/>
-      <body name="pan_link" pos="0 0 0.10">
-        <joint name="pan" type="hinge" axis="0 0 1" range="-1.75 1.75" damping="0.03" armature="0.005"/>
-        <geom name="pan_servo" type="box" size="0.028 0.036 0.022" material="servo" contype="0" conaffinity="0"/>
-        <body name="tilt_link" pos="0 0 0.030">
-          <joint name="tilt" type="hinge" axis="0 1 0" range="-1.05 1.05" damping="0.03" armature="0.005"/>
-          <geom name="tilt_servo" type="box" size="0.030 0.018 0.018" material="servo" contype="0" conaffinity="0"/>
-          <geom name="cam_body" type="box" size="0.022 0.030 0.022" pos="0 0 0.048" material="arm_mat" contype="0" conaffinity="0"/>
-          <camera name="eye" pos="0 0 0.050" fovy="62" xyaxes="0 -1 0  0 0 1"/>
+    <!-- ============== 三脚架（静态） ============== -->
+    <body name="tripod" pos="0 0 0">
+      <geom class="plate" type="cylinder" size="0.036 0.003" pos="0 0 0.240" material="servo_dark"/>
+      <geom class="deco" type="cylinder" size="0.006 0.055" pos="0 0 0.180" material="servo_dark"/>
+      <!-- 三条腿 -->
+      <geom class="deco" type="capsule" fromto="0.026 0 0.236 0.075 0.055 0.004" size="0.0045" material="servo_dark"/>
+      <geom class="deco" type="capsule" fromto="-0.013 0.023 0.236 -0.038 0.066 0.004" size="0.0045" material="servo_dark"/>
+      <geom class="deco" type="capsule" fromto="-0.013 -0.023 0.236 -0.038 -0.066 0.004" size="0.0045" material="servo_dark"/>
+      <geom class="deco" type="sphere" size="0.006" pos="0.075 0.055 0.004" material="cam_body"/>
+      <geom class="deco" type="sphere" size="0.006" pos="-0.038 0.066 0.004" material="cam_body"/>
+      <geom class="deco" type="sphere" size="0.006" pos="-0.038 -0.066 0.004" material="cam_body"/>
+    </body>
+
+    <!-- ============== 底座 ============== -->
+    <body name="base" pos="0 0 0.243">
+      <!-- 亚克力底板 60 x 60 x 4 mm -->
+      <geom class="plate" type="box" size="0.030 0.030 0.002" pos="0 0 0.002"/>
+      <geom class="deco" type="cylinder" size="0.0028 0.002" pos="0.024 0.024 0.004" material="metal"/>
+      <geom class="deco" type="cylinder" size="0.0028 0.002" pos="-0.024 0.024 0.004" material="metal"/>
+      <geom class="deco" type="cylinder" size="0.0028 0.002" pos="0.024 -0.024 0.004" material="metal"/>
+      <geom class="deco" type="cylinder" size="0.0028 0.002" pos="-0.024 -0.024 0.004" material="metal"/>
+
+      <!-- 水平舵机（MG90S: 22.2 x 11.5 x 27 mm，轴朝上） -->
+      <geom class="case" type="box" size="0.0111 0.00575 0.0135" pos="0 0 0.0175"/>
+      <geom class="deco" type="box" size="0.0111 0.00575 0.0015" pos="0 0 0.0035" material="servo_dark"/>
+      <!-- 固定耳 -->
+      <geom class="deco" type="box" size="0.0042 0.0050 0.0012" pos="0.0140 0 0.0282" material="servo_blue"/>
+      <geom class="deco" type="box" size="0.0042 0.0050 0.0012" pos="-0.0140 0 0.0282" material="servo_blue"/>
+      <!-- 出线 -->
+      <geom class="deco" type="capsule" fromto="0.008 0.006 0.0200 0.026 0.020 0.0080" size="0.0015" material="cable"/>
+
+      <!-- ========== 水平转动体（绕 z 轴） ========== -->
+      <body name="pan_link" pos="0 0 0.0325">
+        <joint name="pan" type="hinge" axis="0 0 1" range="-1.75 1.75" damping="0.03" armature="0.004"/>
+
+        <!-- 舵盘 -->
+        <geom class="deco" type="cylinder" size="0.0070 0.0014" pos="0 0 0.0014" material="horn"/>
+        <geom class="deco" type="box" size="0.0070 0.0013 0.0009" pos="0 0 0.0028" material="horn"/>
+        <geom class="deco" type="box" size="0.0013 0.0070 0.0009" pos="0 0 0.0028" material="horn"/>
+
+        <!-- U 型支架：底板 + 两片立板（亚克力 3 mm） -->
+        <geom class="plate" type="box" size="0.0195 0.0160 0.0015" pos="0 0 0.0036"/>
+        <geom class="plate" type="box" size="0.0015 0.0160 0.0090" pos="0.0180 0 0.0125"/>
+        <geom class="plate" type="box" size="0.0015 0.0160 0.0090" pos="-0.0180 0 0.0125"/>
+        <!-- 立板顶部的圆头（小半径过渡，只是视觉） -->
+        <geom class="plate" type="cylinder" size="0.0015 0.0160" pos="0.0180 0 0.0215" euler="1.5708 0 0"/>
+        <geom class="plate" type="cylinder" size="0.0015 0.0160" pos="-0.0180 0 0.0215" euler="1.5708 0 0"/>
+        <!-- 轴承 -->
+        <geom class="deco" type="cylinder" size="0.0040 0.0017" pos="0.0180 0 0.0125" euler="0 1.5708 0" material="metal"/>
+        <geom class="deco" type="cylinder" size="0.0040 0.0017" pos="-0.0180 0 0.0125" euler="0 1.5708 0" material="metal"/>
+        <!-- 舵机线：支架 → 底座（随水平旋转，不进俯仰系） -->
+        <geom class="deco" type="capsule" fromto="0.0165 0.0140 0.0040 0.0235 0.0190 -0.0085" size="0.0010" material="cable"/>
+        <geom class="deco" type="capsule" fromto="0.0235 0.0190 -0.0085 0.0300 0.0235 -0.0260" size="0.0010" material="cable"/>
+
+        <!-- ========== 俯仰体（绕 y 轴，点头） ========== -->
+        <body name="tilt_link" pos="0 0 0.0125">
+          <joint name="tilt" type="hinge" axis="0 1 0" range="-1.05 1.05" damping="0.03" armature="0.004"/>
+
+          <!-- 俯仰舵机：22.2(x) x 27(y=轴向) x 11.5(z) -->
+          <geom class="case" type="box" size="0.0111 0.0135 0.00575"/>
+          <geom class="deco" type="box" size="0.0111 0.0135 0.0012" pos="0 0 -0.0050" material="servo_dark"/>
+          <geom class="deco" type="box" size="0.0100 0.0010 0.0042" pos="0.0005 -0.0142 0.0008" material="metal"/>
+          <!-- 输出轴 + 摇臂（伸向 +y 侧立板） -->
+          <geom class="deco" type="cylinder" size="0.0034 0.0014" pos="0 0.0150 0" euler="1.5708 0 0" material="metal"/>
+          <geom class="deco" type="box" size="0.0034 0.0011 0.0052" pos="0 0.0166 0" material="horn"/>
+
+          <!-- 摄像头托板（L 型，架在舵机上方） -->
+          <geom class="plate" type="box" size="0.0175 0.0130 0.0014" pos="0.001 0 0.0080"/>
+          <geom class="plate" type="box" size="0.0014 0.0130 0.0055" pos="-0.0145 0 0.0125"/>
+
+          <!-- 摄像头本体 26 x 20 x 14 mm（坐在托板上） -->
+          <geom class="deco" type="box" size="0.0130 0.0100 0.0070" pos="0.001 0 0.0164" material="cam_body"/>
+          <!-- 顶部散热盖 -->
+          <geom class="deco" type="box" size="0.0122 0.0092 0.0012" pos="0.001 0 0.0234" material="servo_dark"/>
+          <!-- 正面银色面板（略带凹陷感） -->
+          <geom class="deco" type="box" size="0.0012 0.0092 0.0062" pos="0.0132 0 0.0164" material="metal"/>
+          <!-- 镜头：外圈 + 内筒 + 玻璃 -->
+          <geom class="deco" type="cylinder" size="0.0058 0.0024" pos="0.0140 0 0.0164" euler="0 1.5708 0" material="metal"/>
+          <geom class="deco" type="cylinder" size="0.0044 0.0014" pos="0.0158 0 0.0164" euler="0 1.5708 0" material="cam_lens"/>
+          <geom class="deco" type="cylinder" size="0.0034 0.0006" pos="0.0168 0 0.0164" euler="0 1.5708 0" material="glass"/>
+          <!-- 指示灯 -->
+          <geom class="deco" type="sphere" size="0.0008" pos="0.0075 0.0075 0.0266" material="led"/>
+          <!-- 摄像头出线（短段，随俯仰动） -->
+          <geom class="deco" type="capsule" fromto="-0.0130 0.0075 0.0170 -0.0165 0.0135 0.0110" size="0.0009" material="cable"/>
+
+          <!-- 云台相机：镜头前方，光轴朝 +x -->
+          <camera name="eye" pos="0.0176 0 0.0164" fovy="62" xyaxes="0 -1 0  0 0 1"/>
         </body>
       </body>
     </body>
 
-    <!-- ????????? -->
-    <camera name="side" pos="0.95 -0.80 0.62" xyaxes="0.707 0.707 0  -0.30 0.30 0.90" fovy="58"/>
+    <!-- 相机 -->
+    <body name="aim" pos="0.01 0 0.285"/>
+    <camera name="side"  mode="targetbody" target="aim" pos="0.30 -0.26 0.33" fovy="38"/>
+    <camera name="close" mode="targetbody" target="aim" pos="0.16 -0.15 0.33" fovy="32"/>
+    <camera name="hero"  mode="targetbody" target="aim" pos="-0.34 0.30 0.32" fovy="34"/>
+    <camera name="wide"  pos="1.05 -0.85 0.75" xyaxes="0.63 0.78 0  -0.38 0.31 0.87" fovy="42"/>
 
-    <!-- ??????????? mocap ????????? -->
     <body name="target" mocap="true" pos="0.5 0 0.30">
-      <geom name="ball" type="sphere" size="0.030" material="ball" contype="0" conaffinity="0"/>
+      <geom name="ball" type="sphere" size="0.032" material="ball" contype="0" conaffinity="0" density="400"/>
     </body>
   </worldbody>
 
@@ -51,11 +153,3 @@
     <position name="tilt_servo" joint="tilt" kp="8" kv="0.5" ctrlrange="-1.05 1.05" forcerange="-0.35 0.35"/>
   </actuator>
 </mujoco>
-
-
-
-
-
-
-
-

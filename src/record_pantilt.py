@@ -1,8 +1,8 @@
 """录制云台跟踪演示视频：左=第三方视角，右=云台相机视角（带准星/HUD）。"""
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
 import imageio.v2 as iio

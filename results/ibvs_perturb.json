@@ -3,7 +3,8 @@
   "policy": "ibvs",
   "condition": "perturb",
   "episodes": 5,
-  "mean_err_px": 256.3171863147423,
+  "model": "",
+  "mean_err_px": 256.3249427032006,
   "hold25": 0.2,
   "hold15": 0.2,
   "detect_rate": 0.2,
@@ -11,8 +12,8 @@
   "rows": [
     {
       "seed": 900,
-      "mean_err_px": 1.5859315737113138,
-      "p90_err_px": 2.5821884870511966,
+      "mean_err_px": 1.6247135160027562,
+      "p90_err_px": 2.6164116977231093,
       "hold25": 1.0,
       "hold15": 1.0,
       "in_view": 1.0,

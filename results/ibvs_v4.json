@@ -1,0 +1,33 @@
+{
+  "controller": "IBVS(color+PI+feedforward)",
+  "gain": 0.9,
+  "ki": 0.0,
+  "lead": 1.0,
+  "episodes": 2,
+  "seconds": 6.0,
+  "mode": "figure8",
+  "mean_err_px": 1.694233371632632,
+  "hold25": 1.0,
+  "hold15": 1.0,
+  "detect_rate": 1.0,
+  "rows": [
+    {
+      "seed": 200,
+      "mean_err_px": 1.4820913976557801,
+      "p90_err_px": 2.08726267027127,
+      "max_err_px": 2.8728560150402918,
+      "hold25": 1.0,
+      "hold15": 1.0,
+      "detect_rate": 1.0
+    },
+    {
+      "seed": 201,
+      "mean_err_px": 1.906375345609484,
+      "p90_err_px": 2.6422307060253543,
+      "max_err_px": 2.944325236521649,
+      "hold25": 1.0,
+      "hold15": 1.0,
+      "detect_rate": 1.0
+    }
+  ]
+}
