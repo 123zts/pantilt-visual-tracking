@@ -1,8 +1,8 @@
 {
-  "data": "data/train_v5.npz",
+  "data": "data/train_v6.npz",
   "samples": 16000,
   "epochs": 25,
   "width": 24,
-  "final_rmse_rad": 0.0007289806602994645,
-  "elapsed_s": 372.0
+  "final_rmse_rad": 0.0007808982287835942,
+  "elapsed_s": 400.7
 }

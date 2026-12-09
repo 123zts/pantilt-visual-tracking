@@ -1,0 +1,6 @@
+{
+  "data": "data/train_v6.npz",
+  "samples": 16000,
+  "val_acc": 0.996875,
+  "epochs": 12
+}

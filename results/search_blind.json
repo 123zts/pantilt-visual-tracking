@@ -1,0 +1,59 @@
+{
+  "label": "search_blind",
+  "policy": "search",
+  "condition": "blind",
+  "episodes": 5,
+  "model": "models/pantilt_bc_v6_stack2.pt",
+  "mean_err_px": 180.37465272097032,
+  "hold25": 0.368,
+  "hold15": 0.36550000000000005,
+  "detect_rate": 1.0,
+  "in_view": 0.457,
+  "rows": [
+    {
+      "seed": 900,
+      "mean_err_px": 246.80809428742577,
+      "p90_err_px": 320.0,
+      "hold25": 0.0,
+      "hold15": 0.0,
+      "in_view": 0.2875,
+      "detect_rate": 1.0
+    },
+    {
+      "seed": 901,
+      "mean_err_px": 176.25712359522797,
+      "p90_err_px": 320.0,
+      "hold25": 0.435,
+      "hold15": 0.43,
+      "in_view": 0.4575,
+      "detect_rate": 1.0
+    },
+    {
+      "seed": 902,
+      "mean_err_px": 289.8159328505094,
+      "p90_err_px": 320.0,
+      "hold25": 0.0,
+      "hold15": 0.0,
+      "in_view": 0.115,
+      "detect_rate": 1.0
+    },
+    {
+      "seed": 903,
+      "mean_err_px": 186.45252435794092,
+      "p90_err_px": 320.0,
+      "hold25": 0.405,
+      "hold15": 0.3975,
+      "in_view": 0.425,
+      "detect_rate": 1.0
+    },
+    {
+      "seed": 904,
+      "mean_err_px": 2.5395885137474856,
+      "p90_err_px": 3.3351732767710986,
+      "hold25": 1.0,
+      "hold15": 1.0,
+      "in_view": 1.0,
+      "detect_rate": 1.0
+    }
+  ]
+}

@@ -98,7 +98,9 @@ def run(env, seed, seconds=8.0, randomize=False, warmup=2.0, ibvs=None, bc=None,
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--policy", choices=["ibvs", "bc", "hybrid"], default="bc")
+    ap.add_argument("--policy", choices=["ibvs", "bc", "hybrid", "search"], default="bc",
+                    help="search = BC + 可见性分类器 + 扫描状态机（会主动找球）")
+    ap.add_argument("--vis-model", default=str(Path(__file__).resolve().parent.parent / "models" / "visibility_v6.pt"))
     ap.add_argument("--model", default=str(ROOT / "models/pantilt_bc.pt"))
     ap.add_argument("--episodes", type=int, default=5)
     ap.add_argument("--seconds", type=float, default=8.0)
@@ -118,6 +120,10 @@ def main():
         ibvs.calibrate()
     if a.policy in ("bc", "hybrid"):
         bc = BCPolicy(a.model)
+        torch.set_num_threads(8)
+    if a.policy == "search":
+        from search_agent import SearchAgent
+        bc = SearchAgent(a.model, a.vis_model)
         torch.set_num_threads(8)
 
     rows = [run(env, seed=900 + k, seconds=a.seconds, randomize=(a.condition == "perturb"),
