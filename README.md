@@ -1,0 +1,140 @@
+# Pan-Tilt Visual Tracking — 经典视觉伺服 vs 学习策略
+
+**一台二自由度云台 + 一个摄像头，用「看图 → 转角度」的方式把移动的红球锁在画面中心。**
+项目做了两件事：① 在 MuJoCo 里手写云台模型并实现经典视觉伺服（IBVS），把跟踪误差压到 **1.9 px**；
+② 用同一套数据训练行为克隆策略（BC），在**外观扰动**条件下用 60% 的保持率换掉经典方案的 20%。
+
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![MuJoCo](https://img.shields.io/badge/MuJoCo-4.1-orange)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.x-red)
+![Cost](https://img.shields.io/badge/BOM-%C2%A585~175-success)
+![License](https://img.shields.io/badge/License-MIT-lightgrey)
+
+---
+
+## 这是什么（30 秒看懂）
+
+云台 = 两个舵机（一个左右转，一个上下转）+ 一个摄像头。
+目标是一个滚来滚去的小球，要求在**不让球跑出画面中心**的前提下一直跟着它。
+
+- **经典方案（IBVS）**：用颜色阈值找到球 → 算它偏离画面中心多少像素 → 用图像雅可比反推出该转多少角度。**不用学习，精度极高**，但前提是「球必须是那个颜色」。
+- **学习方案（BC）**：拿经典方案当老师，采集 1.2 万条「画面 + 当前角度 → 该转多少」的样本，训一个 CNN。精度差一截，但训练时做了颜色/光照随机化，**换个颜色的球也能跟**。
+
+这两个方案的对比就是本项目的核心结论：**精度与鲁棒性在这里是此消彼长的**。
+
+## 结果（5 回合 × 8 秒，160×160 图像）
+
+| 方案 | 条件 | 平均像素误差 | 保持 25 px 内 | 保持 15 px 内 | 目标检测率 |
+|---|---|---|---|---|---|
+| **IBVS（经典）** | 标称 | **1.9 px** | **100%** | **100%** | 100% |
+| BC（学习） | 标称 | 71.8 px | 80% | 58% | — |
+| IBVS（经典） | 外观扰动 | 256.3 px（出画按最差计） | 20% | 20% | **20%** |
+| **BC（学习）** | 外观扰动 | **129.7 px** | **60%** | **60%** | — |
+
+![对照](assets/compare.png)
+
+- 演示视频（侧面视角 + 云台视角，带准星与 HUD）：`assets/pantilt_demo_ibvs.mp4`、`assets/pantilt_demo_bc.mp4`
+
+## 四个值得记住的点
+
+1. **建模错一个轴就全错**：最初把俯仰轴设成与光轴共线（`axis="1 0 0"` 而相机看向 +x），结果「上下转」只是让画面滚转，跟踪误差卡在 25 px、俯仰指令全程饱和。改成 `axis="0 1 0"` 后误差直接掉到 **1.9 px**。
+2. **经典视觉伺服的精度来自「算」，不是「学」**：一次数值标定得到图像雅可比 $J\approx\begin{bmatrix}162&-31\\26&-121\end{bmatrix}$ px/rad，之后只是矩阵求逆 + 比例控制。
+3. **学习策略的价值在鲁棒性**：BC 的动作 RMSE 只练到 **0.19°**，但标称精度仍远逊于 IBVS（71.8 vs 1.9 px）——差的是「完美几何模型」。一旦外观变了，IBVS 的颜色阈值直接失效（检测率 20%），BC 仍保持 60%。
+4. **两种方案可以合起来**：真机上最实用的做法是「BC 给粗略方向 + IBVS 做末端精修」，本项目把两条路都留了接口。
+
+## 系统结构
+
+```
+仿真（MuJoCo，models/pantilt.xml）            真机（同一套控制器接口）
+  ┌────────────────────┐                    ┌────────────────────┐
+  │ 两轴铰链 + 位置伺服   │                    │ MG90S ×2 + PCA9685  │
+  │ 相机挂在俯仰臂上     │   src/*.py 复用     │ USB 摄像头           │
+  │ 目标球 = mocap 刚体  │ ─────────────────► │ Arduino/ESP32 串口桥 │
+  └────────────────────┘                    └────────────────────┘
+        │                                            │
+        └──────── 同一套：检测 → 控制 → 评估 → 录像 ────┘
+```
+
+## 快速开始（全部仿真，无需硬件）
+
+```bash
+pip install mujoco==4.1.0 torch numpy matplotlib imageio imageio-ffmpeg pillow
+cd PanTiltTracker
+
+# 1) 经典 IBVS 闭环评估（自动数值标定雅可比）
+python src/pantilt_pid.py --episodes 3 --seconds 8
+
+# 2) 采集教师数据（含外观随机化）
+python src/collect_teacher.py --episodes 40 --seconds 6 --randomize --out data/train_dr.npz
+
+# 3) 训练 BC
+python src/train_pantilt_bc.py --epochs 25 --data data/train_dr.npz
+
+# 4) 四组对照（IBVS/BC × 标称/扰动）
+python src/evaluate_pantilt.py --policy ibvs --condition nominal --episodes 5 --out results/ibvs_nominal.json
+python src/evaluate_pantilt.py --policy bc   --condition perturb --episodes 5 --out results/bc_perturb.json
+
+# 5) 出对照图 + 演示视频
+python src/plot_pantilt.py
+python src/record_pantilt.py --policy ibvs --out assets/pantilt_demo_ibvs.mp4
+python src/record_pantilt.py --policy bc   --out assets/pantilt_demo_bc.mp4
+
+# 6) 无硬件也能验证真机链路（仿真后端）
+python src/hw_bridge.py --dry-run --policy bc --seconds 10
+```
+
+## 上真机（约 ¥85~175）
+
+| 件 | 参考价 |
+|---|---|
+| MG90S 金属齿轮舵机 ×2 | ¥11~16 |
+| 二自由度云台支架 | ¥7~20 |
+| PCA9685 16 路舵机驱动板 | ¥10~15 |
+| ESP32 / Arduino Nano（串口→I²C 桥） | ¥8~45 |
+| USB 摄像头 720p | ¥5~55 |
+| 5V 3A 电源 | ¥20~30 |
+
+固件在 `firmware/servo_bridge/servo_bridge.ino`（串口命令 `P<角度> T<角度>`），PC 侧 `src/hw_bridge.py` 直接对接。**详细接线、组装与标定流程见 `docs/03-真机采购与组装.md`。**
+
+## 仓库结构
+
+```
+PanTiltTracker/
+├── README.md
+├── models/pantilt.xml          # 手写 MJCF：两轴云台 + 相机 + 目标球
+├── src/
+│   ├── pantilt_env.py           # 仿真环境（相机投影真值、外观随机化、目标轨迹）
+│   ├── pantilt_pid.py           # 经典 IBVS：颜色检测 + 数值雅可比 + 比例/积分/前馈
+│   ├── collect_teacher.py       # 教师数据采集
+│   ├── train_pantilt_bc.py      # 行为克隆训练
+│   ├── evaluate_pantilt.py      # 统一评估（IBVS/BC × 标称/扰动）
+│   ├── record_pantilt.py        # 双视角演示视频（含准星与 HUD）
+│   ├── plot_pantilt.py          # 对照图
+│   └── hw_bridge.py             # 真机桥接（串口）/ 仿真 dry-run
+├── firmware/servo_bridge/       # Arduino / ESP32 固件
+├── docs/                        # 原理、实验、采购与组装
+├── assets/                      # 对照图、演示视频
+└── results/                     # 评估 JSON
+```
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [01 · 建模与控制器原理](docs/01-建模与控制器原理.md) | MJCF 设计、图像雅可比、IBVS 公式、那个「轴设错」的 bug |
+| [02 · 实验：IBVS vs BC](docs/02-实验-经典伺服与学习策略.md) | 采集/训练/评估协议、四组对照、结论与局限 |
+| [03 · 真机采购与组装](docs/03-真机采购与组装.md) | BOM（¥85~175）、接线表、组装与标定流程、验收标准 |
+
+## 局限与下一步
+
+- 目标只有「一个球」；没有遮挡、多目标、无纹理目标；
+- BC 精度受限于「完美几何模型」的缺失，可以试**BC + IBVS 融合**（BC 粗定向、IBVS 精修）；
+- 真机未验证；`hw_bridge.py` 的 dry-run 已跑通，硬件到货后需重做一次雅可比标定；
+- 下一步可加**丢球后的主动搜索策略**（当前 BC 会一直朝错误方向转）。
+
+## 致谢与许可
+
+- MuJoCo（Google DeepMind）物理仿真
+- 硬件参考：SO-ARM100 / LeRobot 生态、幻尔（Hiwonder）二自由度云台模块
+
+MIT License，见 [LICENSE](LICENSE)。
