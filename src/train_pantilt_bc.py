@@ -16,11 +16,12 @@ ACTION_SCALE = 0.08   # 动作归一化尺度（rad）
 
 
 class PantiltBC(nn.Module):
-    def __init__(self, width=24, proprio=2):
+    def __init__(self, width=24, proprio=2, in_ch=3):
         super().__init__()
         w = width
+        self.in_ch = int(in_ch)
         self.features = nn.Sequential(
-            nn.Conv2d(3, w, 5, stride=2, padding=2), nn.ReLU(inplace=True),
+            nn.Conv2d(self.in_ch, w, 5, stride=2, padding=2), nn.ReLU(inplace=True),
             nn.Conv2d(w, w * 2, 3, stride=2, padding=1), nn.ReLU(inplace=True),
             nn.Conv2d(w * 2, w * 2, 3, stride=2, padding=1), nn.ReLU(inplace=True),
             nn.Flatten(),
@@ -44,6 +45,7 @@ def main():
     ap.add_argument("--width", type=int, default=24)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--out", default=r"D:\PanTiltTracker\models\pantilt_bc.pt")
+    ap.add_argument("--stack", type=int, default=1, help="2 = 上一帧与当前帧按通道拼接（提供运动线索）")
     a = ap.parse_args()
 
     torch.set_num_threads(a.threads)
@@ -53,10 +55,13 @@ def main():
     imgs = d["images"]
     acts = d["actions"] / ACTION_SCALE
     angs = d["angles"]
+    if a.stack == 2:
+        prev = np.concatenate([imgs[:1], imgs[:-1]], axis=0)
+        imgs = np.concatenate([prev, imgs], axis=3)
     n = len(imgs)
     print("DATA", imgs.shape, acts.shape, "samples", n, flush=True)
 
-    model = PantiltBC(width=a.width)
+    model = PantiltBC(width=a.width, in_ch=imgs.shape[3])
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=a.epochs)
     loss_fn = nn.MSELoss()
@@ -83,7 +88,7 @@ def main():
 
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"state_dict": model.state_dict(), "width": a.width, "action_scale": ACTION_SCALE,
-                "proprio_dim": 2, "history": hist}, out)
+                "proprio_dim": 2, "in_ch": int(imgs.shape[3]), "stack": a.stack, "history": hist}, out)
     meta = {"data": a.data, "samples": int(n), "epochs": a.epochs, "width": a.width,
             "final_rmse_rad": hist[-1]["rmse_rad"], "elapsed_s": round(time.time() - t0, 1)}
     (out.parent / "pantilt_bc_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")

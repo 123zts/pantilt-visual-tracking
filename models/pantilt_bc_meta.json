@@ -3,6 +3,6 @@
   "samples": 12000,
   "epochs": 25,
   "width": 24,
-  "final_rmse_rad": 0.003303306043624272,
-  "elapsed_s": 202.3
+  "final_rmse_rad": 0.0006090005979250948,
+  "elapsed_s": 249.7
 }
