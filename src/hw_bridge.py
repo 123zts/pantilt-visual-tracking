@@ -51,6 +51,42 @@ class SerialBridge:
             pass
 
 
+class MaestroBridge:
+    """Pololu Maestro（USB 舵机控制板）——一根 USB 直连电脑，不需要 ESP32/固件。
+    协议：ASCII 模式，"{通道} P {四分之一微秒}\n"，us = 500~2500 对应 0~180°。
+    """
+
+    def __init__(self, port, baud=115200, pan_sign=1.0, tilt_sign=1.0, pan_ch=0, tilt_ch=1):
+        import serial
+        self.ser = serial.Serial(port, baud, timeout=0.2)
+        self.pan_sign, self.tilt_sign = pan_sign, tilt_sign
+        self.pan_ch, self.tilt_ch = pan_ch, tilt_ch
+        self.pan = self.tilt = 0.0
+        self._send(0.0, 0.0)
+
+    def _send(self, pan_deg, tilt_deg):
+        for ch, deg in ((self.pan_ch, pan_deg), (self.tilt_ch, tilt_deg)):
+            us = 1500.0 + deg / 180.0 * 2000.0        # 中位 1500us，±90° 对应 ±1000us
+            us = float(np.clip(us, 500, 2500))
+            self.ser.write(("%d P %d\n" % (ch, int(us * 4))).encode())
+
+    def step(self, dq_rad):
+        self.pan += np.degrees(dq_rad[0]) * self.pan_sign
+        self.tilt += np.degrees(dq_rad[1]) * self.tilt_sign
+        self.pan = float(np.clip(self.pan, -75, 75))
+        self.tilt = float(np.clip(self.tilt, -45, 45))
+        self._send(self.pan, self.tilt)
+
+    def state(self):
+        return np.radians([self.pan * self.pan_sign, self.tilt * self.tilt_sign])
+
+    def close(self):
+        try:
+            self.ser.close()
+        except Exception:
+            pass
+
+
 class SimBridge:
     """与真机同接口的仿真后端，用于 --dry-run。"""
 
@@ -99,6 +135,8 @@ class CameraBridge:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--backend", choices=["esp32", "maestro"], default="esp32",
+                    help="esp32 = 自烧固件的串口桥；maestro = Pololu USB 控制板（零接线）")
     ap.add_argument("--port", default="COM5")
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--seconds", type=float, default=30.0)
@@ -112,7 +150,7 @@ def main():
         get_image, get_state, step, size = sim.capture, sim.state, sim.step, sim.image_size
     else:
         cam = CameraBridge(a.camera)
-        ser = SerialBridge(a.port)
+        ser = MaestroBridge(a.port) if a.backend == "maestro" else SerialBridge(a.port)
         get_image, get_state, step = cam.capture, ser.state, ser.step
         size = 480
 
