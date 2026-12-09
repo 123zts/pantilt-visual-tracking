@@ -18,11 +18,12 @@ CAP = 320.0
 
 CASES = [
     ("ibvs_nominal", "IBVS\n标称"),
-    ("ibvs_perturb", "IBVS\n扰动"),
     ("bc_nominal", "BC 1帧\n标称"),
-    ("bc_perturb", "BC 1帧\n扰动"),
     ("bc_stack2_nominal", "BC 2帧\n标称"),
-    ("bc_stack2_perturb", "BC 2帧\n扰动"),
+    ("ibvs_blind", "IBVS\n盲起点"),
+    ("bc_blind", "BC 1帧\n盲起点"),
+    ("bc_stack2_blind", "BC 2帧\n盲起点"),
+    ("ibvs_perturb", "IBVS\n外观扰动"),
 ]
 
 
@@ -51,7 +52,8 @@ precs = [r[2] for r in rows]
 
 fig, ax = plt.subplots(1, 2, figsize=(13, 4.6))
 x = np.arange(len(rows))
-colors = ["#3ea6ff", "#ff9f43", "#37d67a", "#e05252", "#8b5cf6", "#c026d3"][:len(rows)]
+palette = ["#3ea6ff", "#37d67a", "#8b5cf6", "#ff9f43", "#e05252", "#c026d3", "#0ea5e9", "#f59e0b"]
+colors = [palette[i % len(palette)] for i in range(len(rows))]
 
 ax[0].bar(x, rates, color=colors)
 for i, v in enumerate(rates):

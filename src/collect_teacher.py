@@ -28,6 +28,8 @@ def main():
     ap.add_argument("--explore", type=float, default=0.35)
     ap.add_argument("--explore-std", type=float, default=0.10)
     ap.add_argument("--randomize", action="store_true")
+    ap.add_argument("--random-start", action="store_true", help="每回合把云台转到随机朝向（球常不在画面内）")
+    ap.add_argument("--include-search", action="store_true", help="把教师找球的过程也录进数据（教 BC 主动搜索）")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=str(ROOT / "data/train_dr.npz"))
     a = ap.parse_args()
@@ -38,7 +40,7 @@ def main():
     print("J:", np.round(J, 1), flush=True)
 
     per_ep = int(a.seconds / 0.02)
-    cap = a.episodes * per_ep
+    cap = a.episodes * (per_ep + 120)   # 预留搜索阶段的空间
     imgs = np.empty((cap, a.obs_size, a.obs_size, 3), dtype=np.uint8)
     acts = np.empty((cap, 2), dtype=np.float32)
     angs = np.empty((cap, 2), dtype=np.float32)
@@ -49,12 +51,22 @@ def main():
     for ep in range(a.episodes):
         ctrl.reset()
         obs = env.reset(seed=a.seed * 1000 + ep, randomize=a.randomize,
+                        random_start=a.random_start,
                         mode="figure8" if ep % 2 else "sweep")
-        # 先用教师把目标拉进画面中心附近
+        # 教师把目标拉进画面（random_start 时这里就是"摇找"过程）
         for _ in range(100):
             uv, _ = detect_red(obs["image"], thr=int(55 * a.render_size / 160))
-            obs, _ = env.step(ctrl.act(uv))
+            dq = ctrl.act(uv)
+            if a.include_search and filled < cap:
+                imgs[filled] = down(obs["image"], a.obs_size)
+                acts[filled] = dq
+                angs[filled] = obs["angles"]
+                pix[filled] = obs["gt_pixel"] if obs["gt_pixel"] is not None else [-1, -1]
+                filled += 1
+            obs, _ = env.step(dq)
         for _ in range(per_ep):
+            if filled >= cap:
+                break
             uv, _ = detect_red(obs["image"], thr=int(55 * a.render_size / 160))
             dq = ctrl.act(uv)
             imgs[filled] = down(obs["image"], a.obs_size)

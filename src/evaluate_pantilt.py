@@ -49,8 +49,9 @@ class BCPolicy:
         return np.clip(a * self.scale, -0.09, 0.09)
 
 
-def run(env, seed, seconds=8.0, randomize=False, warmup=2.0, ibvs=None, bc=None, hybrid="fallback", w_ibvs=0.7):
-    obs = env.reset(seed=seed, randomize=randomize)
+def run(env, seed, seconds=8.0, randomize=False, warmup=2.0, ibvs=None, bc=None,
+        hybrid="fallback", w_ibvs=0.7, random_start=False):
+    obs = env.reset(seed=seed, randomize=randomize, random_start=random_start)
     if bc is not None:
         bc.reset()
     if ibvs is not None:
@@ -101,7 +102,8 @@ def main():
     ap.add_argument("--model", default=str(ROOT / "models/pantilt_bc.pt"))
     ap.add_argument("--episodes", type=int, default=5)
     ap.add_argument("--seconds", type=float, default=8.0)
-    ap.add_argument("--condition", choices=["nominal", "perturb"], default="nominal")
+    ap.add_argument("--condition", choices=["nominal", "perturb", "blind"], default="nominal",
+                    help="blind = 开局把云台转到随机朝向，球通常不在画面内，用来测试主动搜索")
     ap.add_argument("--image-size", type=int, default=160)
     ap.add_argument("--hybrid-mode", choices=["fallback", "blend"], default="fallback")
     ap.add_argument("--ibvs-weight", type=float, default=0.7)
@@ -119,6 +121,7 @@ def main():
         torch.set_num_threads(8)
 
     rows = [run(env, seed=900 + k, seconds=a.seconds, randomize=(a.condition == "perturb"),
+                random_start=(a.condition == "blind"),
                 ibvs=ibvs, bc=bc, hybrid=a.hybrid_mode, w_ibvs=a.ibvs_weight)
             for k in range(a.episodes)]
     label = a.label or (a.policy + "_" + a.condition)

@@ -70,11 +70,11 @@ class PanTiltEnv:
     def sample_params(self, rng, mode="figure8"):
         base = dict(radius=0.55, z_bias=0.16, phase=float(rng.uniform(0, 2 * np.pi)))
         if mode == "circle":
-            base.update(az_amp=0.55, az_w=0.45, el_amp=0.18, el_w=0.0)
+            base.update(az_amp=0.50, az_w=0.42, el_amp=0.30, el_w=0.34)
         elif mode == "figure8":
-            base.update(az_amp=0.55, az_w=0.45, el_amp=0.22, el_w=0.30)
+            base.update(az_amp=0.55, az_w=0.42, el_amp=0.36, el_w=0.42)
         else:  # sweep
-            base.update(az_amp=0.65, az_w=0.35, el_amp=0.26, el_w=0.22)
+            base.update(az_amp=0.65, az_w=0.33, el_amp=0.42, el_w=0.30)
         return base
 
     # ---------- 相机投影（真值像素，仅用于评估） ----------
@@ -98,7 +98,7 @@ class PanTiltEnv:
         return self.renderer.render()
 
     # ---------- 接口 ----------
-    def reset(self, seed=None, mode="figure8", randomize=False):
+    def reset(self, seed=None, mode="figure8", randomize=False, random_start=False):
         rng = np.random.default_rng(seed)
         if randomize:
             self.randomize_appearance(rng)
@@ -106,10 +106,14 @@ class PanTiltEnv:
         self.params = self.sample_params(rng, mode)
         self.t = 0.0
         self.steps = 0
-        # 云台回到中位，目标放到轨迹起点
-        self.data.qpos[self.pan_q] = 0.0
-        self.data.qpos[self.tilt_q] = 0.0
-        self.data.ctrl[:] = [0.0, 0.0]
+        # 云台回中位（random_start 时故意看向别处，用来训练/测试"主动搜索"）
+        if random_start:
+            self.data.qpos[self.pan_q] = rng.uniform(-1.25, 1.25)
+            self.data.qpos[self.tilt_q] = rng.uniform(-0.45, 0.45)
+        else:
+            self.data.qpos[self.pan_q] = 0.0
+            self.data.qpos[self.tilt_q] = 0.0
+        self.data.ctrl[:] = [self.data.qpos[self.pan_q], self.data.qpos[self.tilt_q]]
         self._set_target(0.0, self.params)
         mujoco.mj_forward(self.model, self.data)
         return self.observe()
