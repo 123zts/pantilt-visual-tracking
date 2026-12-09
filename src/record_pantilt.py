@@ -38,7 +38,9 @@ def hud(img, uv, err_px, angles):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--policy", choices=["ibvs", "bc"], default="ibvs")
+    ap.add_argument("--policy", choices=["ibvs", "bc", "search"], default="ibvs")
+    ap.add_argument("--vis-model", default=str(Path(__file__).resolve().parent.parent / "models" / "visibility_v6c.pt"))
+    ap.add_argument("--blind", action="store_true", help="盲起点：开局把云台转到随机朝向")
     ap.add_argument("--model", default=str(ROOT / "models/pantilt_bc.pt"))
     ap.add_argument("--out", default=str(ROOT / "assets/pantilt_demo.mp4"))
     ap.add_argument("--seed", type=int, default=900)
@@ -50,9 +52,14 @@ def main():
     ctrl = IBVSController(env, gain=1.0, ki=0.0, lead=1.0)
     ctrl.calibrate()
     ctrl.reset()
-    obs = env.reset(seed=args.seed, mode="figure8")
+    obs = env.reset(seed=args.seed, mode="figure8", random_start=args.blind)
     bc = None
-    if args.policy == "bc":
+    if args.policy == "search":
+        from search_agent import SearchAgent
+        bc = SearchAgent(args.model, args.vis_model)
+        bc.reset()
+        ctrl.reset()
+    elif args.policy == "bc":
         import torch
         from PIL import Image
         from train_pantilt_bc import ACTION_SCALE, PantiltBC
@@ -64,6 +71,8 @@ def main():
         uv, _ = detect_red(obs["image"], thr=int(55 * size / 160), min_area=int(10 * (size / 160) ** 2))
         if bc is None:
             obs, _ = env.step(ctrl.act(uv))
+        elif args.policy == "search":
+            obs, _ = env.step(bc.act(obs["image"], obs["angles"]))
         else:
             small = np.array(Image.fromarray(obs["image"]).resize((96, 96), Image.BILINEAR))
             x = torch.from_numpy(small.astype(np.float32) / 255.0).permute(2, 0, 1).unsqueeze(0)
