@@ -87,16 +87,19 @@ python src/record_pantilt.py --policy bc   --out assets/pantilt_demo_bc.mp4
 python src/hw_bridge.py --dry-run --policy bc --seconds 10
 ```
 
-## 上真机（约 ¥85~175）
+## 上真机（免焊，约 ¥120~190）
 
-| 件 | 参考价 |
-|---|---|
-| MG90S 金属齿轮舵机 ×2 | ¥11~16 |
-| 二自由度云台支架 | ¥7~20 |
-| PCA9685 16 路舵机驱动板 | ¥10~15 |
-| ESP32 / Arduino Nano（串口→I²C 桥） | ¥8~45 |
-| USB 摄像头 720p | ¥5~55 |
-| 5V 3A 电源 | ¥20~30 |
+| 件 | 必须认准的规格 | 参考价 |
+|---|---|---|
+| MG90S 金属齿轮舵机 ×2 | 带 3P 母头（可直接插板） | ¥12~16 |
+| 二自由度云台支架 | 含 U 型架 + 舵机安装件 | ¥8~20 |
+| PCA9685 模块 | **带绿色 2P 接线端子**（电源免焊） | ¥10~15 |
+| ESP32 / Nano（**排针已焊**） | 串口→I²C 桥 | ¥15~45 |
+| 5V 3A 电源 + **DC 转接线端子** | 免焊 DC 转接块 | ¥20~35 |
+| 母对母杜邦线 4 根 | ESP32 ↔ PCA9685 | ¥5 |
+| USB 摄像头 720p | **UVC 免驱 + 能关自动曝光** | ¥30~60 |
+
+> 全程零焊接：插舵机、插 4 根杜邦线、电源拧到绿色端子、USB 插电脑。装完先跑 `python src/hw_selftest.py --port COM5`，它会逐个舵机摆一次并提示每步失败该查什么。不想碰接线就买 USB 舵机控制板（Pololu Maestro 6，约 ¥200~300，一根 USB 直连电脑）。
 
 固件在 `firmware/servo_bridge/servo_bridge.ino`（串口命令 `P<角度> T<角度>`），PC 侧 `src/hw_bridge.py` 直接对接。**详细接线、组装与标定流程见 `docs/03-真机采购与组装.md`。**
 
