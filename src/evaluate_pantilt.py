@@ -14,6 +14,8 @@ from pantilt_env import PanTiltEnv
 from pantilt_pid import IBVSController, detect_red
 from train_pantilt_bc import ACTION_SCALE, PantiltBC
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 class BCPolicy:
     """封装 BC：自动处理 1 帧 / 2 帧堆叠与 proprio 拼接。"""
@@ -96,7 +98,7 @@ def run(env, seed, seconds=8.0, randomize=False, warmup=2.0, ibvs=None, bc=None,
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--policy", choices=["ibvs", "bc", "hybrid"], default="bc")
-    ap.add_argument("--model", default=r"D:\PanTiltTracker\models\pantilt_bc.pt")
+    ap.add_argument("--model", default=str(ROOT / "models/pantilt_bc.pt"))
     ap.add_argument("--episodes", type=int, default=5)
     ap.add_argument("--seconds", type=float, default=8.0)
     ap.add_argument("--condition", choices=["nominal", "perturb"], default="nominal")

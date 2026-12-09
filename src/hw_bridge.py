@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 class SerialBridge:
     """串口 -> Arduino/ESP32 -> PCA9685。角度单位为度（相对机械中位）。"""
@@ -100,7 +102,7 @@ def main():
     ap.add_argument("--port", default="COM5")
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--seconds", type=float, default=30.0)
-    ap.add_argument("--model", default=r"D:\PanTiltTracker\models\pantilt_bc.pt")
+    ap.add_argument("--model", default=str(ROOT / "models/pantilt_bc.pt"))
     ap.add_argument("--policy", choices=["ibvs", "bc"], default="ibvs")
     a = ap.parse_args()
 

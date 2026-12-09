@@ -10,6 +10,8 @@ import torch.nn as nn
 
 sys_path = Path(__file__).resolve().parent
 import sys
+
+ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(sys_path))
 
 ACTION_SCALE = 0.08   # 动作归一化尺度（rad）
@@ -38,13 +40,13 @@ class PantiltBC(nn.Module):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default=r"D:\PanTiltTracker\data\train_dr.npz")
+    ap.add_argument("--data", default=str(ROOT / "data/train_dr.npz"))
     ap.add_argument("--epochs", type=int, default=25)
     ap.add_argument("--batch-size", type=int, default=128)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--width", type=int, default=24)
     ap.add_argument("--threads", type=int, default=8)
-    ap.add_argument("--out", default=r"D:\PanTiltTracker\models\pantilt_bc.pt")
+    ap.add_argument("--out", default=str(ROOT / "models/pantilt_bc.pt"))
     ap.add_argument("--stack", type=int, default=1, help="2 = 上一帧与当前帧按通道拼接（提供运动线索）")
     a = ap.parse_args()
 

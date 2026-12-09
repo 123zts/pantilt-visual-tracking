@@ -8,10 +8,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+ROOT = Path(__file__).resolve().parent.parent
+
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
-R = Path(r"D:\PanTiltTracker\results")
+R = Path(str(ROOT / "results"))
 CAP = 320.0
 
 CASES = [
@@ -71,7 +73,7 @@ ax[1].set_title("逐回合结果：跟住就是几 px，丢球就是 320（黑�
 ax[1].set_ylim(0, 360); ax[1].grid(axis="y", alpha=.3)
 
 fig.tight_layout()
-out = Path(r"D:\PanTiltTracker\assets\compare.png")
+out = Path(str(ROOT / "assets/compare.png"))
 fig.savefig(out, dpi=140)
 print("saved", out)
 for lab, rate, prec, _ in rows:

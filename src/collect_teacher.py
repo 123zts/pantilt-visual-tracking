@@ -12,6 +12,8 @@ from PIL import Image
 from pantilt_env import PanTiltEnv
 from pantilt_pid import IBVSController, detect_red
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def down(img, size):
     return np.array(Image.fromarray(img).resize((size, size), Image.BILINEAR))
@@ -27,7 +29,7 @@ def main():
     ap.add_argument("--explore-std", type=float, default=0.10)
     ap.add_argument("--randomize", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--out", default=r"D:\PanTiltTracker\data\train_dr.npz")
+    ap.add_argument("--out", default=str(ROOT / "data/train_dr.npz"))
     a = ap.parse_args()
 
     env = PanTiltEnv(image_size=a.render_size)

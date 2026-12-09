@@ -2,9 +2,13 @@
 
 设计原则：不依赖学习，只依赖"检测 + 标定 + 反馈"，因此真机上必定可复现。
 """
+from pathlib import Path
+
 import numpy as np
 
 from pantilt_env import PanTiltEnv
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def detect_red(image, thr=55, min_area=10):
@@ -103,7 +107,7 @@ def main():
     ap.add_argument("--ki", type=float, default=0.0)
     ap.add_argument("--lead", type=float, default=1.0)
     ap.add_argument("--mode", default="figure8")
-    ap.add_argument("--out", default=r"D:\PanTiltTracker\results_pid.json")
+    ap.add_argument("--out", default=str(ROOT / "results_pid.json"))
     a = ap.parse_args()
 
     env = PanTiltEnv(image_size=160)

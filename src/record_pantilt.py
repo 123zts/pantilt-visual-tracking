@@ -1,6 +1,8 @@
 """录制云台跟踪演示视频：左=第三方视角，右=云台相机视角（带准星/HUD）。"""
 import sys
-sys.path.insert(0, r"D:\PanTiltTracker\src")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from pathlib import Path
 
 import numpy as np
 import imageio.v2 as iio
@@ -8,6 +10,8 @@ from PIL import Image, ImageDraw
 
 from pantilt_env import PanTiltEnv
 from pantilt_pid import IBVSController, detect_red
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def hud(img, uv, err_px, angles):
@@ -35,8 +39,8 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--policy", choices=["ibvs", "bc"], default="ibvs")
-    ap.add_argument("--model", default=r"D:\PanTiltTracker\models\pantilt_bc.pt")
-    ap.add_argument("--out", default=r"D:\PanTiltTracker\assets\pantilt_demo.mp4")
+    ap.add_argument("--model", default=str(ROOT / "models/pantilt_bc.pt"))
+    ap.add_argument("--out", default=str(ROOT / "assets/pantilt_demo.mp4"))
     ap.add_argument("--seed", type=int, default=900)
     args = ap.parse_args()
 
@@ -83,7 +87,7 @@ def main():
     print("video:", out, len(frames), "frames")
     print("mean_err_px=%.2f  p90=%.2f  hold<25px=%.0f%%  hold<10px=%.0f%%" % (
         e.mean(), np.percentile(e, 90), 100 * (e < 25).mean(), 100 * (e < 10).mean()))
-    iio.imwrite(r"D:\PanTiltTracker\assets\demo_frame.png", frames[len(frames) // 2])
+    iio.imwrite(str(ROOT / "assets/demo_frame.png"), frames[len(frames) // 2])
     env.close()
 
 
