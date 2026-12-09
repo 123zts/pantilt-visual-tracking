@@ -1,39 +1,21 @@
 {
   "controller": "IBVS(color+PI+feedforward)",
-  "gain": 1.0,
+  "gain": 0.9,
   "ki": 0.0,
   "lead": 1.0,
-  "episodes": 3,
-  "seconds": 8.0,
+  "episodes": 1,
+  "seconds": 3.0,
   "mode": "figure8",
-  "mean_err_px": 1.588198882753152,
+  "mean_err_px": 1.2952588143223598,
   "hold25": 1.0,
   "hold15": 1.0,
   "detect_rate": 1.0,
   "rows": [
     {
       "seed": 200,
-      "mean_err_px": 1.5508111564904632,
-      "p90_err_px": 2.527766204688716,
-      "max_err_px": 3.037523145711281,
-      "hold25": 1.0,
-      "hold15": 1.0,
-      "detect_rate": 1.0
-    },
-    {
-      "seed": 201,
-      "mean_err_px": 1.7382667263705849,
-      "p90_err_px": 2.5828949811052073,
-      "max_err_px": 3.1618889382126123,
-      "hold25": 1.0,
-      "hold15": 1.0,
-      "detect_rate": 1.0
-    },
-    {
-      "seed": 202,
-      "mean_err_px": 1.4755187653984074,
-      "p90_err_px": 2.290120586899088,
-      "max_err_px": 3.13441196382241,
+      "mean_err_px": 1.2952588143223598,
+      "p90_err_px": 1.9612760444358235,
+      "max_err_px": 2.4669658114145507,
       "hold25": 1.0,
       "hold15": 1.0,
       "detect_rate": 1.0
