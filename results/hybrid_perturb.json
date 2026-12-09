@@ -1,0 +1,58 @@
+{
+  "label": "hybrid_perturb",
+  "policy": "hybrid",
+  "condition": "perturb",
+  "episodes": 5,
+  "mean_err_px": 129.69230968007133,
+  "hold25": 0.6,
+  "hold15": 0.6,
+  "detect_rate": 0.0,
+  "in_view": 0.6,
+  "rows": [
+    {
+      "seed": 900,
+      "mean_err_px": 320.0,
+      "p90_err_px": 320.0,
+      "hold25": 0.0,
+      "hold15": 0.0,
+      "in_view": 0.0,
+      "detect_rate": 0.0
+    },
+    {
+      "seed": 901,
+      "mean_err_px": 3.048785118046711,
+      "p90_err_px": 3.7538915529402233,
+      "hold25": 1.0,
+      "hold15": 1.0,
+      "in_view": 1.0,
+      "detect_rate": 0.0
+    },
+    {
+      "seed": 902,
+      "mean_err_px": 0.6142969338634708,
+      "p90_err_px": 1.0810784816096575,
+      "hold25": 1.0,
+      "hold15": 1.0,
+      "in_view": 1.0,
+      "detect_rate": 0.0
+    },
+    {
+      "seed": 903,
+      "mean_err_px": 320.0,
+      "p90_err_px": 320.0,
+      "hold25": 0.0,
+      "hold15": 0.0,
+      "in_view": 0.0,
+      "detect_rate": 0.0
+    },
+    {
+      "seed": 904,
+      "mean_err_px": 4.798466348446505,
+      "p90_err_px": 5.323355265459071,
+      "hold25": 1.0,
+      "hold15": 1.0,
+      "in_view": 1.0,
+      "detect_rate": 0.0
+    }
+  ]
+}
